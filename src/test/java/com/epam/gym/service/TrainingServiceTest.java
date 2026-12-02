@@ -74,6 +74,17 @@ class TrainingServiceTest {
     }
 
     @Test
+    void addTraining_shouldRejectWhenCallerIsNotParticipant() {
+        assertThrows(ValidationException.class, () -> trainingService.addTraining(
+                "Stranger.User", "pass", false,
+                "Oleh.Liashyk", "John.Doe",
+                "Workout", 1L, LocalDate.now(), 60
+        ));
+        verify(authService).authenticateTrainee("Stranger.User", "pass");
+        verifyNoInteractions(trainingDao);
+    }
+
+    @Test
     void addTraining_shouldThrowWhenDurationNotPositive() {
         assertThrows(ValidationException.class, () -> trainingService.addTraining(
                 "Oleh.Liashyk", "pass1", false,

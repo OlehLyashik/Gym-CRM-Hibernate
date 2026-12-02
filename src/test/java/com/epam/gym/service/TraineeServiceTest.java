@@ -75,21 +75,27 @@ class TraineeServiceTest {
     }
 
     @Test
-    void getByUsername_shouldReturnTraineeWhenAuthenticated() {
-        Trainee target = buildTrainee("Target.User", "123", true);
-        when(traineeDao.findByUsername("Target.User")).thenReturn(Optional.of(target));
+    void getByUsername_shouldReturnOwnTraineeWithoutPassword() {
+        Trainee authTrainee = buildTrainee("Oleh.Liashyk", "pass", true);
+        Trainee target = buildTrainee("Oleh.Liashyk", "pass", true);
+        when(authService.authenticateTrainee("Oleh.Liashyk", "pass")).thenReturn(authTrainee);
+        when(traineeDao.findByUsername("Oleh.Liashyk")).thenReturn(Optional.of(target));
 
-        Trainee result = traineeService.getByUsername("Oleh.Liashyk", "pass", "Target.User");
+        Trainee result = traineeService.getByUsername("Oleh.Liashyk", "pass", "Oleh.Liashyk");
 
         verify(authService).authenticateTrainee("Oleh.Liashyk", "pass");
         assertSame(target, result);
+        assertNull(result.getUser().getPassword());
     }
 
     @Test
-    void getByUsername_shouldThrowWhenTargetNotFound() {
-        when(traineeDao.findByUsername("Missing.User")).thenReturn(Optional.empty());
-        assertThrows(EntityNotFoundException.class,
-                () -> traineeService.getByUsername("Oleh.Liashyk", "pass", "Missing.User"));
+    void getByUsername_shouldRejectReadingAnotherTraineeProfile() {
+        Trainee authTrainee = buildTrainee("Oleh.Liashyk", "pass", true);
+        when(authService.authenticateTrainee("Oleh.Liashyk", "pass")).thenReturn(authTrainee);
+
+        assertThrows(ValidationException.class,
+                () -> traineeService.getByUsername("Oleh.Liashyk", "pass", "Other.User"));
+        verifyNoInteractions(traineeDao);
     }
 
     @Test
@@ -113,20 +119,21 @@ class TraineeServiceTest {
     }
 
     @Test
-    void updateProfile_shouldUpdateFields() {
+    void updateProfile_shouldUpdateFieldsWithoutChangingIsActive() {
         Trainee trainee = buildTrainee("Oleh.Liashyk", "pass", true);
         when(authService.authenticateTrainee("Oleh.Liashyk", "pass")).thenReturn(trainee);
         when(traineeDao.update(trainee)).thenReturn(trainee);
 
         Trainee updated = traineeService.updateProfile(
                 "Oleh.Liashyk", "pass", "NewFirst", "NewLast",
-                LocalDate.of(1995, 5, 5), "Kyiv", false
+                LocalDate.of(1995, 5, 5), "Kyiv"
         );
 
         assertEquals("NewFirst", updated.getUser().getFirstName());
         assertEquals("NewLast", updated.getUser().getLastName());
         assertEquals("Kyiv", updated.getAddress());
-        assertFalse(updated.getUser().getIsActive());
+        assertTrue(updated.getUser().getIsActive());
+        assertNull(updated.getUser().getPassword());
     }
 
     @Test
@@ -164,6 +171,7 @@ class TraineeServiceTest {
 
         Trainee result = traineeService.updateTrainersList("Oleh.Liashyk", "pass", Set.of("A.B"));
         assertEquals(1, result.getTrainers().size());
+        assertNull(result.getUser().getPassword());
     }
 
     @Test

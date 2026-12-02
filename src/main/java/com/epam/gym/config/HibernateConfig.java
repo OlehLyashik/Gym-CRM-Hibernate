@@ -34,16 +34,19 @@ public class HibernateConfig {
     @Value("${db.password}")
     private String password;
 
-    @Value("${hibernate.dialect}")
-    private String hibernateDialect;
+    @Value("${hikari.pool-size:10}")
+    private int maximumPoolSize;
 
-    @Value("${hibernate.hbm2ddl.auto}")
+    @Value("${hikari.connection-timeout:30000}")
+    private long connectionTimeout;
+
+    @Value("${hibernate.hbm2ddl.auto:update}")
     private String hbm2ddlAuto;
 
-    @Value("${hibernate.show_sql:true}")
+    @Value("${hibernate.show_sql:false}")
     private String showSql;
 
-    @Value("${hibernate.format_sql:true}")
+    @Value("${hibernate.format_sql:false}")
     private String formatSql;
 
     @Bean
@@ -53,7 +56,8 @@ public class HibernateConfig {
         config.setJdbcUrl(jdbcUrl);
         config.setUsername(username);
         config.setPassword(password);
-        config.setMaximumPoolSize(10);
+        config.setMaximumPoolSize(maximumPoolSize);
+        config.setConnectionTimeout(connectionTimeout);
         return new HikariDataSource(config);
     }
 
@@ -68,7 +72,6 @@ public class HibernateConfig {
 
     private Properties hibernateProperties() {
         Properties properties = new Properties();
-        properties.put("hibernate.dialect", hibernateDialect);
         properties.put("hibernate.hbm2ddl.auto", hbm2ddlAuto);
         properties.put("hibernate.show_sql", showSql);
         properties.put("hibernate.format_sql", formatSql);

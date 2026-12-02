@@ -30,7 +30,7 @@ class AuthServiceTest {
     private AuthService authService;
 
     @Test
-    void matchTraineeCredentials_shouldReturnTrueOnlyWhenValid() {
+    void matchTraineeCredentials_shouldReturnTrueOnlyWhenActiveAndValid() {
         Trainee trainee = new Trainee();
         trainee.setUser(new User("Oleh", "Liashyk", "Oleh.Liashyk", "secret1234", true));
         when(traineeDao.findByUsername("Oleh.Liashyk")).thenReturn(Optional.of(trainee));
@@ -39,10 +39,13 @@ class AuthServiceTest {
         assertFalse(authService.matchTraineeCredentials("Oleh.Liashyk", "wrong"));
         assertFalse(authService.matchTraineeCredentials(null, "secret1234"));
         assertFalse(authService.matchTraineeCredentials("Oleh.Liashyk", null));
+
+        trainee.getUser().setIsActive(false);
+        assertFalse(authService.matchTraineeCredentials("Oleh.Liashyk", "secret1234"));
     }
 
     @Test
-    void matchTrainerCredentials_shouldReturnTrueOnlyWhenValid() {
+    void matchTrainerCredentials_shouldReturnTrueOnlyWhenActiveAndValid() {
         Trainer trainer = new Trainer();
         trainer.setUser(new User("John", "Doe", "John.Doe", "pass123456", true));
         when(trainerDao.findByUsername("John.Doe")).thenReturn(Optional.of(trainer));
@@ -50,6 +53,9 @@ class AuthServiceTest {
         assertTrue(authService.matchTrainerCredentials("John.Doe", "pass123456"));
         assertFalse(authService.matchTrainerCredentials("John.Doe", "wrong"));
         assertFalse(authService.matchTrainerCredentials(null, "pass123456"));
+
+        trainer.getUser().setIsActive(false);
+        assertFalse(authService.matchTrainerCredentials("John.Doe", "pass123456"));
     }
 
     @Test
@@ -63,7 +69,7 @@ class AuthServiceTest {
     }
 
     @Test
-    void authenticateTrainee_shouldThrowWhenNotFoundOrWrongPassword() {
+    void authenticateTrainee_shouldThrowWhenNotFoundInactiveOrWrongPassword() {
         when(traineeDao.findByUsername("unknown")).thenReturn(Optional.empty());
         assertThrows(AuthenticationException.class, () -> authService.authenticateTrainee("unknown", "123"));
 
@@ -71,15 +77,21 @@ class AuthServiceTest {
         trainee.setUser(new User("Oleh", "Liashyk", "Oleh.Liashyk", "secret1234", true));
         when(traineeDao.findByUsername("Oleh.Liashyk")).thenReturn(Optional.of(trainee));
         assertThrows(AuthenticationException.class, () -> authService.authenticateTrainee("Oleh.Liashyk", "bad"));
+
+        trainee.getUser().setIsActive(false);
+        assertThrows(AuthenticationException.class, () -> authService.authenticateTrainee("Oleh.Liashyk", "secret1234"));
     }
 
     @Test
-    void authenticateTrainer_shouldThrowWhenInvalidCredentials() {
+    void authenticateTrainer_shouldThrowWhenInvalidOrInactive() {
         Trainer trainer = new Trainer();
         trainer.setUser(new User("John", "Doe", "John.Doe", "pass123456", true));
         when(trainerDao.findByUsername("John.Doe")).thenReturn(Optional.of(trainer));
 
         assertSame(trainer, authService.authenticateTrainer("John.Doe", "pass123456"));
         assertThrows(AuthenticationException.class, () -> authService.authenticateTrainer("John.Doe", "wrong"));
+
+        trainer.getUser().setIsActive(false);
+        assertThrows(AuthenticationException.class, () -> authService.authenticateTrainer("John.Doe", "pass123456"));
     }
 }

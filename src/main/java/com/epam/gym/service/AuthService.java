@@ -29,7 +29,8 @@ public class AuthService {
             return false;
         }
         return traineeDao.findByUsername(username)
-                .map(t -> password.equals(t.getUser().getPassword()))
+                .map(t -> Boolean.TRUE.equals(t.getUser().getIsActive())
+                        && password.equals(t.getUser().getPassword()))
                 .orElse(false);
     }
 
@@ -39,16 +40,21 @@ public class AuthService {
             return false;
         }
         return trainerDao.findByUsername(username)
-                .map(t -> password.equals(t.getUser().getPassword()))
+                .map(t -> Boolean.TRUE.equals(t.getUser().getIsActive())
+                        && password.equals(t.getUser().getPassword()))
                 .orElse(false);
     }
 
     @Transactional(readOnly = true)
     public Trainee authenticateTrainee(String username, String password) {
         log.debug("Authenticating trainee: {}", username);
+        if (username == null || password == null) {
+            throw new AuthenticationException("Invalid trainee username or password");
+        }
         Trainee trainee = traineeDao.findByUsername(username)
                 .orElseThrow(() -> new AuthenticationException("Invalid trainee username or password"));
-        if (password == null || !password.equals(trainee.getUser().getPassword())) {
+        if (!Boolean.TRUE.equals(trainee.getUser().getIsActive())
+                || !password.equals(trainee.getUser().getPassword())) {
             log.warn("Authentication failed for trainee: {}", username);
             throw new AuthenticationException("Invalid trainee username or password");
         }
@@ -58,9 +64,13 @@ public class AuthService {
     @Transactional(readOnly = true)
     public Trainer authenticateTrainer(String username, String password) {
         log.debug("Authenticating trainer: {}", username);
+        if (username == null || password == null) {
+            throw new AuthenticationException("Invalid trainer username or password");
+        }
         Trainer trainer = trainerDao.findByUsername(username)
                 .orElseThrow(() -> new AuthenticationException("Invalid trainer username or password"));
-        if (password == null || !password.equals(trainer.getUser().getPassword())) {
+        if (!Boolean.TRUE.equals(trainer.getUser().getIsActive())
+                || !password.equals(trainer.getUser().getPassword())) {
             log.warn("Authentication failed for trainer: {}", username);
             throw new AuthenticationException("Invalid trainer username or password");
         }

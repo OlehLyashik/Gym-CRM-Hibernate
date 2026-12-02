@@ -50,8 +50,8 @@ class GymFacadeTest {
         when(authService.matchTrainerCredentials("John.Doe", "p2")).thenReturn(true);
         when(trainerService.getByUsername("John.Doe", "p2", "John.Doe")).thenReturn(trainer);
         when(traineeService.getByUsername("Oleh.Liashyk", "p1", "Oleh.Liashyk")).thenReturn(trainee);
-        when(trainerService.updateProfile("John.Doe", "p2", "J", "D", 1L, true)).thenReturn(trainer);
-        when(traineeService.updateProfile("Oleh.Liashyk", "p1", "O", "L", null, "Addr", true)).thenReturn(trainee);
+        when(trainerService.updateProfile("John.Doe", "p2", "J", "D", 1L)).thenReturn(trainer);
+        when(traineeService.updateProfile("Oleh.Liashyk", "p1", "O", "L", null, "Addr")).thenReturn(trainee);
         when(trainingService.getTraineeTrainings("Oleh.Liashyk", "p1", null, null, null, null)).thenReturn(List.of(training));
         when(trainingService.getTrainerTrainings("John.Doe", "p2", null, null, null)).thenReturn(List.of(training));
         when(trainingService.addTraining("John.Doe", "p2", true, "Oleh.Liashyk", "John.Doe", "Run", 1L, LocalDate.MIN, 45)).thenReturn(training);
@@ -71,8 +71,8 @@ class GymFacadeTest {
         gymFacade.changeTrainerPassword("John.Doe", "p2", "new2");
         verify(trainerService).changePassword("John.Doe", "p2", "new2");
 
-        assertSame(trainer, gymFacade.updateTrainer("John.Doe", "p2", "J", "D", 1L, true));
-        assertSame(trainee, gymFacade.updateTrainee("Oleh.Liashyk", "p1", "O", "L", null, "Addr", true));
+        assertSame(trainer, gymFacade.updateTrainer("John.Doe", "p2", "J", "D", 1L));
+        assertSame(trainee, gymFacade.updateTrainee("Oleh.Liashyk", "p1", "O", "L", null, "Addr"));
 
         gymFacade.setTraineeActiveStatus("Oleh.Liashyk", "p1", false);
         verify(traineeService).activateOrDeactivate("Oleh.Liashyk", "p1", false);

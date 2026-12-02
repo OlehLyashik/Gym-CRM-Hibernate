@@ -68,9 +68,13 @@ public class TrainerService {
 
     @Transactional(readOnly = true)
     public Trainer getByUsername(String authUsername, String authPassword, String targetUsername) {
-        authService.authenticateTrainer(authUsername, authPassword);
-        return trainerDao.findByUsername(targetUsername)
+        Trainer authenticated = authService.authenticateTrainer(authUsername, authPassword);
+        if (targetUsername == null || !authenticated.getUser().getUsername().equals(targetUsername)) {
+            throw new ValidationException("Access denied to another trainer profile");
+        }
+        Trainer trainer = trainerDao.findByUsername(targetUsername)
                 .orElseThrow(() -> new EntityNotFoundException("Trainer not found: " + targetUsername));
+        return sanitizePassword(trainer);
     }
 
     @Transactional
@@ -90,17 +94,13 @@ public class TrainerService {
             String authPassword,
             String firstName,
             String lastName,
-            Long specializationId,
-            Boolean isActive
+            Long specializationId
     ) {
         Trainer trainer = authService.authenticateTrainer(authUsername, authPassword);
         validateName(firstName, "First name");
         validateName(lastName, "Last name");
         if (specializationId == null) {
             throw new ValidationException("Specialization ID is required");
-        }
-        if (isActive == null) {
-            throw new ValidationException("isActive is required");
         }
 
         TrainingType specialization = trainingTypeDao.findById(specializationId)
@@ -109,12 +109,11 @@ public class TrainerService {
         User user = trainer.getUser();
         user.setFirstName(firstName.trim());
         user.setLastName(lastName.trim());
-        user.setIsActive(isActive);
         trainer.setSpecialization(specialization);
 
         Trainer updated = trainerDao.update(trainer);
         log.info("Updated Trainer profile: {}", authUsername);
-        return updated;
+        return sanitizePassword(updated);
     }
 
     @Transactional
@@ -132,7 +131,16 @@ public class TrainerService {
     @Transactional(readOnly = true)
     public List<Trainer> getNotAssignedToTrainee(String traineeUsername, String traineePassword) {
         authService.authenticateTrainee(traineeUsername, traineePassword);
-        return trainerDao.findNotAssignedToTrainee(traineeUsername);
+        List<Trainer> trainers = trainerDao.findNotAssignedToTrainee(traineeUsername);
+        trainers.forEach(this::sanitizePassword);
+        return trainers;
+    }
+
+    private Trainer sanitizePassword(Trainer trainer) {
+        if (trainer != null && trainer.getUser() != null) {
+            trainer.getUser().setPassword(null);
+        }
+        return trainer;
     }
 
     private void validateName(String value, String fieldName) {

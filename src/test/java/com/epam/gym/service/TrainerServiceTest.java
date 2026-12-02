@@ -74,13 +74,26 @@ class TrainerServiceTest {
     }
 
     @Test
-    void getByUsername_shouldReturnTrainerWhenAuthenticated() {
+    void getByUsername_shouldReturnOwnTrainerWithoutPassword() {
+        Trainer authTrainer = buildTrainer("John.Doe", "pass", true);
         Trainer trainer = buildTrainer("John.Doe", "pass", true);
+        when(authService.authenticateTrainer("John.Doe", "pass")).thenReturn(authTrainer);
         when(trainerDao.findByUsername("John.Doe")).thenReturn(Optional.of(trainer));
 
         Trainer result = trainerService.getByUsername("John.Doe", "pass", "John.Doe");
         verify(authService).authenticateTrainer("John.Doe", "pass");
         assertSame(trainer, result);
+        assertNull(result.getUser().getPassword());
+    }
+
+    @Test
+    void getByUsername_shouldRejectReadingAnotherTrainerProfile() {
+        Trainer authTrainer = buildTrainer("John.Doe", "pass", true);
+        when(authService.authenticateTrainer("John.Doe", "pass")).thenReturn(authTrainer);
+
+        assertThrows(ValidationException.class,
+                () -> trainerService.getByUsername("John.Doe", "pass", "Other.Trainer"));
+        verifyNoInteractions(trainerDao);
     }
 
     @Test
@@ -94,19 +107,20 @@ class TrainerServiceTest {
     }
 
     @Test
-    void updateProfile_shouldUpdateTrainerDetails() {
+    void updateProfile_shouldUpdateTrainerDetailsWithoutChangingIsActive() {
         Trainer trainer = buildTrainer("John.Doe", "pass", true);
         TrainingType yoga = new TrainingType(2L, "Yoga");
         when(authService.authenticateTrainer("John.Doe", "pass")).thenReturn(trainer);
         when(trainingTypeDao.findById(2L)).thenReturn(Optional.of(yoga));
         when(trainerDao.update(trainer)).thenReturn(trainer);
 
-        Trainer updated = trainerService.updateProfile("John.Doe", "pass", "Jane", "Smith", 2L, false);
+        Trainer updated = trainerService.updateProfile("John.Doe", "pass", "Jane", "Smith", 2L);
 
         assertEquals("Jane", updated.getUser().getFirstName());
         assertEquals("Smith", updated.getUser().getLastName());
         assertEquals(yoga, updated.getSpecialization());
-        assertFalse(updated.getUser().getIsActive());
+        assertTrue(updated.getUser().getIsActive());
+        assertNull(updated.getUser().getPassword());
     }
 
     @Test
@@ -130,5 +144,6 @@ class TrainerServiceTest {
         List<Trainer> result = trainerService.getNotAssignedToTrainee("Oleh.Liashyk", "pass");
         verify(authService).authenticateTrainee("Oleh.Liashyk", "pass");
         assertEquals(1, result.size());
+        assertNull(result.get(0).getUser().getPassword());
     }
 }

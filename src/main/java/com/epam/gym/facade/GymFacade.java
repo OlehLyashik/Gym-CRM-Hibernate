@@ -65,12 +65,12 @@ public class GymFacade {
         trainerService.changePassword(username, oldPassword, newPassword);
     }
 
-    public Trainer updateTrainer(String authUsername, String authPassword, String firstName, String lastName, Long specializationId, Boolean isActive) {
-        return trainerService.updateProfile(authUsername, authPassword, firstName, lastName, specializationId, isActive);
+    public Trainer updateTrainer(String authUsername, String authPassword, String firstName, String lastName, Long specializationId) {
+        return trainerService.updateProfile(authUsername, authPassword, firstName, lastName, specializationId);
     }
 
-    public Trainee updateTrainee(String authUsername, String authPassword, String firstName, String lastName, LocalDate dateOfBirth, String address, Boolean isActive) {
-        return traineeService.updateProfile(authUsername, authPassword, firstName, lastName, dateOfBirth, address, isActive);
+    public Trainee updateTrainee(String authUsername, String authPassword, String firstName, String lastName, LocalDate dateOfBirth, String address) {
+        return traineeService.updateProfile(authUsername, authPassword, firstName, lastName, dateOfBirth, address);
     }
 
     public void setTraineeActiveStatus(String authUsername, String authPassword, boolean active) {

@@ -15,7 +15,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.util.*;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -64,9 +67,13 @@ public class TraineeService {
 
     @Transactional(readOnly = true)
     public Trainee getByUsername(String authUsername, String authPassword, String targetUsername) {
-        authService.authenticateTrainee(authUsername, authPassword);
-        return traineeDao.findByUsername(targetUsername)
+        Trainee authenticated = authService.authenticateTrainee(authUsername, authPassword);
+        if (targetUsername == null || !authenticated.getUser().getUsername().equals(targetUsername)) {
+            throw new ValidationException("Access denied to another trainee profile");
+        }
+        Trainee trainee = traineeDao.findByUsername(targetUsername)
                 .orElseThrow(() -> new EntityNotFoundException("Trainee not found: " + targetUsername));
+        return sanitizePassword(trainee);
     }
 
     @Transactional
@@ -87,26 +94,21 @@ public class TraineeService {
             String firstName,
             String lastName,
             LocalDate dateOfBirth,
-            String address,
-            Boolean isActive
+            String address
     ) {
         Trainee trainee = authService.authenticateTrainee(authUsername, authPassword);
         validateName(firstName, "First name");
         validateName(lastName, "Last name");
-        if (isActive == null) {
-            throw new ValidationException("isActive is required");
-        }
 
         User user = trainee.getUser();
         user.setFirstName(firstName.trim());
         user.setLastName(lastName.trim());
-        user.setIsActive(isActive);
         trainee.setDateOfBirth(dateOfBirth);
         trainee.setAddress(address);
 
         Trainee updated = traineeDao.update(trainee);
         log.info("Updated Trainee profile: {}", authUsername);
-        return updated;
+        return sanitizePassword(updated);
     }
 
     @Transactional
@@ -149,7 +151,14 @@ public class TraineeService {
         trainee.setTrainers(new HashSet<>(trainers));
         Trainee updated = traineeDao.update(trainee);
         log.info("Updated trainers list for trainee: {}", authUsername);
-        return updated;
+        return sanitizePassword(updated);
+    }
+
+    private Trainee sanitizePassword(Trainee trainee) {
+        if (trainee != null && trainee.getUser() != null) {
+            trainee.getUser().setPassword(null);
+        }
+        return trainee;
     }
 
     private void validateName(String value, String fieldName) {

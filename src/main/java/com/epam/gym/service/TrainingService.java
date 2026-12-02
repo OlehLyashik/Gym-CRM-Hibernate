@@ -70,6 +70,11 @@ public class TrainingService {
             throw new ValidationException("All training fields are required and duration must be positive");
         }
 
+        boolean isParticipant = authUsername.equals(traineeUsername) || authUsername.equals(trainerUsername);
+        if (!isParticipant) {
+            throw new ValidationException("Authenticated user must be either the trainee or the trainer of the training");
+        }
+
         Trainee trainee = traineeDao.findByUsername(traineeUsername)
                 .orElseThrow(() -> new EntityNotFoundException("Trainee not found: " + traineeUsername));
         Trainer trainer = trainerDao.findByUsername(trainerUsername)
