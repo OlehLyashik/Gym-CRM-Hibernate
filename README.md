@@ -13,7 +13,7 @@ Run unit tests:
 mvn clean test
 ```
 
-Run all tests (including DB integration tests) and verify the **JaCoCo** coverage gate (`>= 80%`):
-```bash
+Run all tests (including DB integration tests) and verify the **JaCoCo** coverage gate (>= 80%):
+
 mvn clean verify -Drun.db.tests=true
 ```
