@@ -3,6 +3,7 @@ package com.epam.gym.service;
 import com.epam.gym.dao.TraineeDao;
 import com.epam.gym.dao.TrainerDao;
 import com.epam.gym.dao.UserDao;
+import com.epam.gym.dto.TraineeProfile;
 import com.epam.gym.entity.Trainee;
 import com.epam.gym.entity.Trainer;
 import com.epam.gym.entity.User;
@@ -66,14 +67,14 @@ public class TraineeService {
     }
 
     @Transactional(readOnly = true)
-    public Trainee getByUsername(String authUsername, String authPassword, String targetUsername) {
+    public TraineeProfile getByUsername(String authUsername, String authPassword, String targetUsername) {
         Trainee authenticated = authService.authenticateTrainee(authUsername, authPassword);
         if (targetUsername == null || !authenticated.getUser().getUsername().equals(targetUsername)) {
             throw new ValidationException("Access denied to another trainee profile");
         }
         Trainee trainee = traineeDao.findByUsername(targetUsername)
                 .orElseThrow(() -> new EntityNotFoundException("Trainee not found: " + targetUsername));
-        return sanitizePassword(trainee);
+        return TraineeProfile.from(trainee);
     }
 
     @Transactional
@@ -88,7 +89,7 @@ public class TraineeService {
     }
 
     @Transactional
-    public Trainee updateProfile(
+    public TraineeProfile updateProfile(
             String authUsername,
             String authPassword,
             String firstName,
@@ -108,7 +109,7 @@ public class TraineeService {
 
         Trainee updated = traineeDao.update(trainee);
         log.info("Updated Trainee profile: {}", authUsername);
-        return sanitizePassword(updated);
+        return TraineeProfile.from(updated);
     }
 
     @Transactional
@@ -131,7 +132,7 @@ public class TraineeService {
     }
 
     @Transactional
-    public Trainee updateTrainersList(String authUsername, String authPassword, Set<String> trainerUsernames) {
+    public TraineeProfile updateTrainersList(String authUsername, String authPassword, Set<String> trainerUsernames) {
         Trainee trainee = authService.authenticateTrainee(authUsername, authPassword);
         if (trainerUsernames == null) {
             throw new ValidationException("Trainer usernames list cannot be null");
@@ -151,15 +152,9 @@ public class TraineeService {
         trainee.setTrainers(new HashSet<>(trainers));
         Trainee updated = traineeDao.update(trainee);
         log.info("Updated trainers list for trainee: {}", authUsername);
-        return sanitizePassword(updated);
+        return TraineeProfile.from(updated);
     }
 
-    private Trainee sanitizePassword(Trainee trainee) {
-        if (trainee != null && trainee.getUser() != null) {
-            trainee.getUser().setPassword(null);
-        }
-        return trainee;
-    }
 
     private void validateName(String value, String fieldName) {
         if (value == null || value.isBlank()) {

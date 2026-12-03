@@ -3,6 +3,7 @@ package com.epam.gym.service;
 import com.epam.gym.dao.TraineeDao;
 import com.epam.gym.dao.TrainerDao;
 import com.epam.gym.dao.UserDao;
+import com.epam.gym.dto.TraineeProfile;
 import com.epam.gym.entity.Trainee;
 import com.epam.gym.entity.Trainer;
 import com.epam.gym.entity.User;
@@ -81,11 +82,13 @@ class TraineeServiceTest {
         when(authService.authenticateTrainee("Oleh.Liashyk", "pass")).thenReturn(authTrainee);
         when(traineeDao.findByUsername("Oleh.Liashyk")).thenReturn(Optional.of(target));
 
-        Trainee result = traineeService.getByUsername("Oleh.Liashyk", "pass", "Oleh.Liashyk");
+        TraineeProfile result = traineeService.getByUsername("Oleh.Liashyk", "pass", "Oleh.Liashyk");
 
         verify(authService).authenticateTrainee("Oleh.Liashyk", "pass");
-        assertSame(target, result);
-        assertNull(result.getUser().getPassword());
+        assertNotNull(result);
+        assertEquals("Oleh.Liashyk", result.username());
+        assertEquals("Oleh", result.firstName());
+        assertTrue(result.isActive());
     }
 
     @Test
@@ -124,16 +127,15 @@ class TraineeServiceTest {
         when(authService.authenticateTrainee("Oleh.Liashyk", "pass")).thenReturn(trainee);
         when(traineeDao.update(trainee)).thenReturn(trainee);
 
-        Trainee updated = traineeService.updateProfile(
+        TraineeProfile updated = traineeService.updateProfile(
                 "Oleh.Liashyk", "pass", "NewFirst", "NewLast",
                 LocalDate.of(1995, 5, 5), "Kyiv"
         );
 
-        assertEquals("NewFirst", updated.getUser().getFirstName());
-        assertEquals("NewLast", updated.getUser().getLastName());
-        assertEquals("Kyiv", updated.getAddress());
-        assertTrue(updated.getUser().getIsActive());
-        assertNull(updated.getUser().getPassword());
+        assertEquals("NewFirst", updated.firstName());
+        assertEquals("NewLast", updated.lastName());
+        assertEquals("Kyiv", updated.address());
+        assertTrue(updated.isActive());
     }
 
     @Test
@@ -169,9 +171,8 @@ class TraineeServiceTest {
         when(trainerDao.findByUsernames(Set.of("A.B"))).thenReturn(List.of(tr1));
         when(traineeDao.update(trainee)).thenReturn(trainee);
 
-        Trainee result = traineeService.updateTrainersList("Oleh.Liashyk", "pass", Set.of("A.B"));
-        assertEquals(1, result.getTrainers().size());
-        assertNull(result.getUser().getPassword());
+        TraineeProfile result = traineeService.updateTrainersList("Oleh.Liashyk", "pass", Set.of("A.B"));
+        assertEquals(1, result.trainers().size());
     }
 
     @Test

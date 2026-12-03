@@ -7,6 +7,8 @@ import com.epam.gym.service.AuthService;
 import com.epam.gym.service.TraineeService;
 import com.epam.gym.service.TrainerService;
 import com.epam.gym.service.TrainingService;
+import com.epam.gym.dto.TraineeProfile;
+import com.epam.gym.dto.TrainerProfile;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
@@ -49,11 +51,11 @@ public class GymFacade {
         return authService.matchTrainerCredentials(username, password);
     }
 
-    public Trainer getTrainerByUsername(String authUsername, String authPassword, String targetUsername) {
+    public TrainerProfile getTrainerByUsername(String authUsername, String authPassword, String targetUsername) {
         return trainerService.getByUsername(authUsername, authPassword, targetUsername);
     }
 
-    public Trainee getTraineeByUsername(String authUsername, String authPassword, String targetUsername) {
+    public TraineeProfile getTraineeByUsername(String authUsername, String authPassword, String targetUsername) {
         return traineeService.getByUsername(authUsername, authPassword, targetUsername);
     }
 
@@ -65,11 +67,11 @@ public class GymFacade {
         trainerService.changePassword(username, oldPassword, newPassword);
     }
 
-    public Trainer updateTrainer(String authUsername, String authPassword, String firstName, String lastName, Long specializationId) {
+    public TrainerProfile updateTrainer(String authUsername, String authPassword, String firstName, String lastName, Long specializationId) {
         return trainerService.updateProfile(authUsername, authPassword, firstName, lastName, specializationId);
     }
 
-    public Trainee updateTrainee(String authUsername, String authPassword, String firstName, String lastName, LocalDate dateOfBirth, String address) {
+    public TraineeProfile updateTrainee(String authUsername, String authPassword, String firstName, String lastName, LocalDate dateOfBirth, String address) {
         return traineeService.updateProfile(authUsername, authPassword, firstName, lastName, dateOfBirth, address);
     }
 
@@ -97,11 +99,11 @@ public class GymFacade {
         return trainingService.addTraining(authUsername, authPassword, isTrainerAuth, traineeUsername, trainerUsername, trainingName, trainingTypeId, trainingDate, trainingDuration);
     }
 
-    public List<Trainer> getUnassignedTrainersForTrainee(String traineeUsername, String traineePassword) {
+    public List<TrainerProfile> getUnassignedTrainersForTrainee(String traineeUsername, String traineePassword) {
         return trainerService.getNotAssignedToTrainee(traineeUsername, traineePassword);
     }
 
-    public Trainee updateTraineeTrainers(String authUsername, String authPassword, Set<String> trainerUsernames) {
+    public TraineeProfile updateTraineeTrainers(String authUsername, String authPassword, Set<String> trainerUsernames) {
         return traineeService.updateTrainersList(authUsername, authPassword, trainerUsernames);
     }
 }

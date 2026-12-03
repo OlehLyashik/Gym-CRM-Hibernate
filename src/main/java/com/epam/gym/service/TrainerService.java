@@ -9,6 +9,7 @@ import com.epam.gym.entity.User;
 import com.epam.gym.exception.EntityNotFoundException;
 import com.epam.gym.exception.ValidationException;
 import com.epam.gym.util.CredentialsGenerator;
+import com.epam.gym.dto.TrainerProfile;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -67,14 +68,14 @@ public class TrainerService {
     }
 
     @Transactional(readOnly = true)
-    public Trainer getByUsername(String authUsername, String authPassword, String targetUsername) {
+    public TrainerProfile getByUsername(String authUsername, String authPassword, String targetUsername) {
         Trainer authenticated = authService.authenticateTrainer(authUsername, authPassword);
         if (targetUsername == null || !authenticated.getUser().getUsername().equals(targetUsername)) {
             throw new ValidationException("Access denied to another trainer profile");
         }
         Trainer trainer = trainerDao.findByUsername(targetUsername)
                 .orElseThrow(() -> new EntityNotFoundException("Trainer not found: " + targetUsername));
-        return sanitizePassword(trainer);
+        return TrainerProfile.from(trainer);
     }
 
     @Transactional
@@ -89,7 +90,7 @@ public class TrainerService {
     }
 
     @Transactional
-    public Trainer updateProfile(
+    public TrainerProfile updateProfile(
             String authUsername,
             String authPassword,
             String firstName,
@@ -113,7 +114,7 @@ public class TrainerService {
 
         Trainer updated = trainerDao.update(trainer);
         log.info("Updated Trainer profile: {}", authUsername);
-        return sanitizePassword(updated);
+        return TrainerProfile.from(updated);
     }
 
     @Transactional
@@ -129,18 +130,11 @@ public class TrainerService {
     }
 
     @Transactional(readOnly = true)
-    public List<Trainer> getNotAssignedToTrainee(String traineeUsername, String traineePassword) {
+    public List<TrainerProfile> getNotAssignedToTrainee(String traineeUsername, String traineePassword) {
         authService.authenticateTrainee(traineeUsername, traineePassword);
-        List<Trainer> trainers = trainerDao.findNotAssignedToTrainee(traineeUsername);
-        trainers.forEach(this::sanitizePassword);
-        return trainers;
-    }
-
-    private Trainer sanitizePassword(Trainer trainer) {
-        if (trainer != null && trainer.getUser() != null) {
-            trainer.getUser().setPassword(null);
-        }
-        return trainer;
+        return trainerDao.findNotAssignedToTrainee(traineeUsername).stream()
+                .map(TrainerProfile::from)
+                .toList();
     }
 
     private void validateName(String value, String fieldName) {

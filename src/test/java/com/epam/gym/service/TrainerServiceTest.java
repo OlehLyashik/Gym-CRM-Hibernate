@@ -3,6 +3,7 @@ package com.epam.gym.service;
 import com.epam.gym.dao.TrainerDao;
 import com.epam.gym.dao.TrainingTypeDao;
 import com.epam.gym.dao.UserDao;
+import com.epam.gym.dto.TrainerProfile;
 import com.epam.gym.entity.Trainer;
 import com.epam.gym.entity.TrainingType;
 import com.epam.gym.entity.User;
@@ -80,10 +81,12 @@ class TrainerServiceTest {
         when(authService.authenticateTrainer("John.Doe", "pass")).thenReturn(authTrainer);
         when(trainerDao.findByUsername("John.Doe")).thenReturn(Optional.of(trainer));
 
-        Trainer result = trainerService.getByUsername("John.Doe", "pass", "John.Doe");
+        TrainerProfile result = trainerService.getByUsername("John.Doe", "pass", "John.Doe");
         verify(authService).authenticateTrainer("John.Doe", "pass");
-        assertSame(trainer, result);
-        assertNull(result.getUser().getPassword());
+        assertNotNull(result);
+        assertEquals("John.Doe", result.username());
+        assertEquals("John", result.firstName());
+        assertTrue(result.isActive());
     }
 
     @Test
@@ -114,13 +117,12 @@ class TrainerServiceTest {
         when(trainingTypeDao.findById(2L)).thenReturn(Optional.of(yoga));
         when(trainerDao.update(trainer)).thenReturn(trainer);
 
-        Trainer updated = trainerService.updateProfile("John.Doe", "pass", "Jane", "Smith", 2L);
+        TrainerProfile updated = trainerService.updateProfile("John.Doe", "pass", "Jane", "Smith", 2L);
 
-        assertEquals("Jane", updated.getUser().getFirstName());
-        assertEquals("Smith", updated.getUser().getLastName());
-        assertEquals(yoga, updated.getSpecialization());
-        assertTrue(updated.getUser().getIsActive());
-        assertNull(updated.getUser().getPassword());
+        assertEquals("Jane", updated.firstName());
+        assertEquals("Smith", updated.lastName());
+        assertEquals(yoga, updated.specialization());
+        assertTrue(updated.isActive());
     }
 
     @Test
@@ -141,9 +143,10 @@ class TrainerServiceTest {
         List<Trainer> unassigned = List.of(buildTrainer("John.Doe", "pass", true));
         when(trainerDao.findNotAssignedToTrainee("Oleh.Liashyk")).thenReturn(unassigned);
 
-        List<Trainer> result = trainerService.getNotAssignedToTrainee("Oleh.Liashyk", "pass");
+        List<TrainerProfile> result = trainerService.getNotAssignedToTrainee("Oleh.Liashyk", "pass");
         verify(authService).authenticateTrainee("Oleh.Liashyk", "pass");
         assertEquals(1, result.size());
-        assertNull(result.get(0).getUser().getPassword());
+        assertEquals("John.Doe", result.get(0).username());
+        assertTrue(result.get(0).isActive());
     }
 }
